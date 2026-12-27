@@ -75,4 +75,4 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--red);cursor:poin
 @media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}
  .cmp thead{display:none}.cmp tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}.cmp td{display:block;border:0;padding:2px 0}
  .cmp td[data-l]::before{content:attr(data-l) ": ";color:var(--mute)}}
-@media(max-width:600px){.sb{font-size:11px;gap:2px}}
+@media(max-width:600px){.sb{font-size:11px;gap:2px;margin-inline:-8px}}
