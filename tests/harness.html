@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Qubit Bench test harness</title></head>
+<body><iframe id="app" width="1200" height="1000"></iframe>
+<script>
+// Drives the real page in an iframe and posts what it displays back to test_app.py.
+// All judgements about correctness are made in Python.
+const frame=document.getElementById('app');
+let win,doc;
+const $=s=>doc.querySelector(s),$$=s=>[...doc.querySelectorAll(s)];
+const open=()=>new Promise(r=>{frame.onload=()=>{win=frame.contentWindow;doc=frame.contentDocument;r()};frame.src='../index.html?'+Math.random()});
+const pick=(s,v)=>{const e=$(s);e.value=v;e.dispatchEvent(new win.Event('change',{bubbles:true}))};
+const click=s=>{const e=$(s);if(!e)throw Error('missing '+s);e.click()};
+const key=k=>doc.body.dispatchEvent(new win.KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));
+const step=()=>$('#stepl').textContent;
+const rows=()=>$$('#amps tbody tr').map(r=>[...r.children].map(c=>c.textContent.trim()));
+const view=()=>({step:step(),kets:rows().map(r=>r[0]),amps:rows().map(r=>r[1]),percent:rows().map(r=>r[3]),
+  bloch:$$('#bloch figcaption').map(f=>f.textContent),
+  matrix:$$('#eq details .mat.sm span').map(c=>c.textContent)});
+function build({n,steps}){
+  pick('#nq',String(n));if(!$('#clr').disabled)click('#clr');
+  for(const [g,t,c] of steps){click(`[data-t="${t}"]`);if(g==='CX')click(`[data-k="${c}"]`);click(`[data-g="${g}"]`)}
+  return view();
+}
+async function run(){
+  const cases=await (await fetch('/cases')).json(),out={errors:[]};
+  localStorage.clear();await open();
+  win.addEventListener('error',e=>out.errors.push(e.message));
+  out.first=step();
+  out.circuits=cases.circuits.map(build);
+  out.presets={};
+  for(const o of $$('#pre option').map(o=>o.value).filter(Boolean)){pick('#pre',o);out.presets[o]=view()}
+
+  pick('#pre','bell');click('#shot');out.shots=rows().map(r=>+r[5]);
+  const ui=out.ui={};
+  click('#prev');ui.prev=step();click('#next');ui.next=step();
+  click('#del');ui.del=step();click('#undo');ui.undo=step();
+  click('#clr');ui.clear=step();click('#undo');ui.undoClear=step();
+  $('#circ [data-c="1"]').dispatchEvent(new win.MouseEvent('click',{bubbles:true}));ui.column=step();
+  click('[data-t="0"]');click('[data-k="0"]');ui.cnotDisabledOnSameQubit=$('[data-g="CX"]').disabled;
+  pick('#nq','1');if(!$('#clr').disabled)click('#clr');
+  for(const k of 'ixyzhst')key(k);ui.keys=$$('#circ svg g text').map(t=>t.textContent).join('');
+  key('ArrowLeft');ui.left=step();key('ArrowRight');ui.right=step();key('Backspace');ui.backspace=step();
+  pick('#nq','2');click('#clr');click('[data-t="1"]');click('[data-k="0"]');key('c');ui.cnotKey=$('#mt').textContent;
+
+  pick('#pre','ghz');click('#prev');const before=JSON.stringify(view());await open();
+  out.persisted=JSON.stringify(view())===before;
+  await win.document.fonts.ready;
+  out.fonts=[];
+  for(const [f,t] of [['400 16px Inter','A'],['600 16px Inter','π'],['700 16px "Inter Tight"','A'],['700 16px "Inter Tight"','π']])
+    out.fonts.push((await doc.fonts.load(f,t).catch(()=>[])).map(x=>x.status));
+  out.resources=win.performance.getEntriesByType('resource').map(e=>e.name);
+  out.origin=location.origin;
+  out.layout={};
+  for(const w of [360,390,768]){frame.width=w;await new Promise(r=>setTimeout(r,60));
+    out.layout[w]=$$('h1,.card,.ctl button,.ctl select').filter(e=>e.getClientRects().length)
+      .filter(e=>{const b=e.getBoundingClientRect();return b.left<-1||b.right>w+1}).map(e=>e.id||e.className||e.tagName)}
+  return out;
+}
+run().catch(e=>({crash:String(e&&e.stack||e)})).then(r=>fetch('/results',{method:'POST',body:JSON.stringify(r)}));
+</script></body></html>
