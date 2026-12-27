@@ -1,0 +1,77 @@
+@font-face{font-family:"Inter";font-weight:400 600;font-display:swap;src:url(fonts/inter-greek.woff2) format("woff2");unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
+@font-face{font-family:"Inter";font-weight:400 600;font-display:swap;src:url(fonts/inter-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Inter Tight";font-weight:600 700;font-display:swap;src:url(fonts/inter-tight-greek.woff2) format("woff2");unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
+@font-face{font-family:"Inter Tight";font-weight:600 700;font-display:swap;src:url(fonts/inter-tight-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* VOICE: a precise, calm lab instrument that explains itself
+   IDEA: a bench control panel for one to three qubits, with a scope-style "now" line
+   PICTURE: the live circuit with a red now-line, beside a Bloch sphere per qubit
+   COLOUR and TYPE: steel panel, black ink, white cards, alarm red for the state; Inter Tight + Inter
+   LAYOUT: circuit + spheres first, controls, then matrix x vector math and amplitudes, then the gate reference */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#1f2327);--ink:light-dark(#0b0d0f,#e9edf0);--mute:light-dark(#4d565e,#98a2ab);--line:light-dark(#a9b3bb,#3b4249);--soft:light-dark(#eef1f3,#2a2f34);--red:#e8251a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,46px)}h2{font-size:24px;margin-bottom:10px}h3{font-size:18px}
+.lede{color:var(--mute);max-width:68ch;margin:8px 0 0}
+.top{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;margin-top:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+pre,.scroll{overflow-x:auto}
+#circ svg{display:block;cursor:pointer}
+.bl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.bl figure{margin:0;text-align:center}.bl svg{width:100%;max-width:190px}
+.bl figcaption{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ctl{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end;margin-top:14px}
+.grp{display:flex;flex-direction:column;gap:6px}.grp>span{font-size:13px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button,select{font:inherit;font-size:16px;min-height:44px;min-width:44px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:0 12px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.gate{font-family:"Inter Tight",sans-serif;font-weight:700;font-size:18px;min-width:50px;background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.math{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.eq{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-variant-numeric:tabular-nums;margin:12px 0}
+.op{font-size:22px;color:var(--mute)}
+.mat{display:inline-grid;gap:4px 14px;padding:6px 10px;border-left:2px solid var(--ink);border-right:2px solid var(--ink);border-radius:6px;text-align:center;font-size:15px;white-space:nowrap}
+.mat.sm{font-size:12px;gap:2px 10px}
+.mat .k{color:var(--mute);font-size:12px;text-align:right}
+.mat .hl{color:var(--red);font-weight:600}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:500}td.n,th.n{text-align:right;white-space:nowrap}
+.bar{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;min-width:50px}.bar i{display:block;height:100%;background:var(--red)}
+.ref{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.ref p{margin:6px 0;font-size:15px}.ref .mat{margin:8px 0}
+.mute{color:var(--mute);font-size:14px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mute)}
+kbd{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:4px;padding:0 5px;background:var(--soft)}
+@media(max-width:820px){.top,.math{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:5px 4px;font-size:14px}.hide-s{display:none}}
+/* Site navigation */
+.nav{display:flex;flex-wrap:wrap;gap:4px 20px;margin-bottom:18px}
+.nav a{color:var(--mute);min-height:44px;display:flex;align-items:center;text-decoration:none;border-bottom:3px solid transparent}
+.nav a:hover{color:var(--ink)}.nav a[aria-current]{color:var(--ink);font-weight:600;border-color:var(--red)}
+a{color:inherit}a:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+/* Explainer pages */
+.read{max-width:940px}.read section{margin-top:40px}.read section>p,.read .card>p{max-width:68ch}
+.read h2{font-size:28px}.read h3{margin-bottom:8px}.read .card{margin-top:14px}.read .card p{margin:8px 0}
+.lab{border-top:4px solid var(--red)}.lab .ctl{margin:10px 0 16px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px}
+.big{font:700 28px/1.1 "Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums}
+.meter{display:grid;grid-template-columns:minmax(64px,auto) minmax(0,1fr) 56px;gap:10px;align-items:center;margin:8px 0;font-variant-numeric:tabular-nums}
+.meter>:last-child{text-align:right}
+.verdict{border-left:3px solid var(--red);padding-left:12px;min-height:3.1em}
+.cmp td,.cmp th{vertical-align:top}.cmp td:first-child{font-weight:600}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--red);cursor:pointer}
+.plan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.sb{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.sb .plot{position:relative;height:150px;background:linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}
+.sb .plot i{position:absolute;left:50%;width:min(24px,70%);transform:translateX(-50%);background:var(--ink);transition:top .3s,height .3s}
+.sb .on .plot i{background:var(--red)}.sb .on{font-weight:600}
+@media(prefers-reduced-motion:reduce){.sb .plot i{transition:none}}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}
+ .cmp thead{display:none}.cmp tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}.cmp td{display:block;border:0;padding:2px 0}
+ .cmp td[data-l]::before{content:attr(data-l) ": ";color:var(--mute)}}
+@media(max-width:600px){.sb{font-size:11px;gap:2px}}

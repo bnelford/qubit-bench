@@ -17,6 +17,11 @@ An interactive bench for learning how quantum gates work. Build a circuit on one
 - Includes presets: HZH = X, a Bell pair, a GHZ state, and Deutsch's algorithm with constant and balanced oracles
 - Has a reference card for every gate
 
+Two explainer pages come with hands-on labs:
+
+- [Bits vs qubits](https://bnelford.github.io/qubit-bench/gates.html): how quantum gates compare with classical logic gates. Labs cover reversibility, interference and copying.
+- [Qubits together](https://bnelford.github.io/qubit-bench/together.html): why groups of qubits can do things groups of bits can't, and where the limits are. Labs cover scaling, the CHSH game and Grover's search.
+
 ## Controls
 
 | Input | Action |
@@ -33,17 +38,19 @@ Kets read q0 q1 q2 from left to right, so q0 is the most significant bit. Some o
 
 Download the repo and open `index.html` in a browser. There is no build step and there are no JavaScript dependencies. The fonts are included, so it works offline.
 
+Links such as `index.html#preset=bell` open a preset circuit.
+
 Your circuit is saved in the browser's local storage. The app does not send it anywhere.
 
 ## How it works
 
-The whole app is in `index.html`, with its fonts in `fonts/`. It is an ideal state-vector simulator: exact gates, no noise, and all qubits starting in |0⟩.
+Each page is a plain HTML file. They share `quantum.js`, the simulator, and `style.css`. The simulator is an ideal state-vector model: exact gates, no noise, and all qubits starting in |0⟩.
 
 GitHub Pages serves the root of the `main` branch, so a push to `main` updates the site.
 
 ## Tests
 
-The tests open the page in headless Chrome, build circuits by clicking the controls, and compare what the page shows with a separate simulator written in Python. They also cover the presets, keyboard shortcuts, saved circuits, bundled fonts and narrow screens.
+The tests open the page in headless Chrome, build circuits by clicking the controls, and compare what the page shows with a separate simulator written in Python. They check every lab on the explainer pages against separate calculations too, and cover the presets, keyboard shortcuts, saved circuits, bundled fonts and narrow screens.
 
 With Python 3.9 or later and Chrome installed, run this from the repo root:
 

@@ -7,9 +7,11 @@
 const frame=document.getElementById('app');
 let win,doc;
 const $=s=>doc.querySelector(s),$$=s=>[...doc.querySelectorAll(s)];
-const open=()=>new Promise(r=>{frame.onload=()=>{win=frame.contentWindow;doc=frame.contentDocument;r()};frame.src='../index.html?'+Math.random()});
+const open=(page='index.html',hash='')=>new Promise(r=>{frame.onload=()=>{win=frame.contentWindow;doc=frame.contentDocument;r()};frame.src='../'+page+'?'+Math.random()+hash});
 const pick=(s,v)=>{const e=$(s);e.value=v;e.dispatchEvent(new win.Event('change',{bubbles:true}))};
 const click=s=>{const e=$(s);if(!e)throw Error('missing '+s);e.click()};
+const slide=(s,v)=>{const e=$(s);e.value=v;e.dispatchEvent(new win.Event('input',{bubbles:true}))};
+const text=s=>$(s).textContent,texts=s=>$$(s).map(e=>e.textContent);
 const key=k=>doc.body.dispatchEvent(new win.KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));
 const step=()=>$('#stepl').textContent;
 const rows=()=>$$('#amps tbody tr').map(r=>[...r.children].map(c=>c.textContent.trim()));
@@ -21,6 +23,24 @@ function build({n,steps}){
   for(const [g,t,c] of steps){click(`[data-t="${t}"]`);if(g==='CX')click(`[data-k="${c}"]`);click(`[data-g="${g}"]`)}
   return view();
 }
+function gatesPage(){
+  const o={logic:[],flips:[],copies:{}};
+  for(const g of $$('#rg option').map(e=>e.textContent)){pick('#rg',g);
+    for(let i=0;i<4;i++){if(i%2===0)click('#ra');click('#rb');
+      o.logic.push({g,a:+text('#ra').slice(-1),b:+text('#rb').slice(-1),classical:text('#rc'),quantum:text('#rq'),detail:text('#rqx'),verdict:text('#rv')})}}
+  for(let i=0;i<5;i++){o.flips.push([texts('#cc .meter>:last-child'),texts('#ch .meter>:last-child')]);click('#cf')}
+  for(const b of $$('[data-in]')){b.click();o.copies[b.textContent]=[texts('#kc .meter>:last-child'),texts('#kt .meter>:last-child'),text('#kv')]}
+  return o}
+function togetherPage(angles){
+  const o={plans:[],angles:[],grover:{},size:{}};
+  for(const n of [1,10,30,60]){slide('#gn',n);o.size[n]=[text('#gb'),text('#gq'),text('#gv')]}
+  const rates=()=>texts('#gm .meter>:last-child'),cases=()=>texts('#gt td:last-child');
+  for(let p=0;p<16;p++){for(let i=0;i<4;i++){const b=`[data-a="${i}"]`;if(($(b).getAttribute('aria-pressed')==='true')!==!!(p>>i&1))click(b)}o.plans.push({p,rate:rates()[0],cases:texts('#gt td:nth-child(3)')})}
+  for(const a of angles){a.forEach((v,i)=>slide(`[data-g="${i}"]`,v));o.angles.push({rate:rates()[1],cases:cases()})}
+  click('#best');o.best=rates()[1];click('#play');o.played=text('#pl');
+  for(let m=0;m<8;m++){pick('#mk',String(m));o.grover[m]=[];
+    for(let i=0;i<9;i++){o.grover[m].push({amps:texts('#bars>div>:nth-child(3)'),percent:texts('#bars>div>:nth-child(4)'),chance:texts('#gc .meter>:last-child')});click('#gs')}}
+  return o}
 async function run(){
   const cases=await (await fetch('/cases')).json(),out={errors:[]};
   localStorage.clear();await open();
@@ -50,10 +70,18 @@ async function run(){
     out.fonts.push((await doc.fonts.load(f,t).catch(()=>[])).map(x=>x.status));
   out.resources=win.performance.getEntriesByType('resource').map(e=>e.name);
   out.origin=location.origin;
+  out.links={};
+  for(const p of Object.keys(out.presets)){await open('index.html','#preset='+p);out.links[p]=view()}
+  await open('index.html','#preset=bell');click('#clr');await open();out.linkEditsKept=step();
+  pick('#pre','ghz');await open('index.html','#preset=hh');click('#undo');out.linkUndo=step()+' '+view().kets.length;
+  await open('index.html','#preset=nonsense');out.badLink=step();
   out.layout={};
-  for(const w of [360,390,768]){frame.width=w;await new Promise(r=>setTimeout(r,60));
-    out.layout[w]=$$('h1,.card,.ctl button,.ctl select').filter(e=>e.getClientRects().length)
-      .filter(e=>{const b=e.getBoundingClientRect();return b.left<-1||b.right>w+1}).map(e=>e.id||e.className||e.tagName)}
+  for(const page of ['index.html','gates.html','together.html']){await open(page);
+   if(page==='gates.html')out.gates=gatesPage();if(page==='together.html')out.together=togetherPage(cases.angles);
+   out.resources.push(...win.performance.getEntriesByType('resource').map(e=>e.name));
+   for(const w of [360,390,768]){frame.width=w;await new Promise(r=>setTimeout(r,60));
+    out.layout[page+' '+w]=$$('h1,.nav a,.card,.card button,.card select,.card input,.card .big,.card p,.sb>div').filter(e=>e.getClientRects().length)
+      .filter(e=>{const b=e.getBoundingClientRect();return b.left<-1||b.right>w+1||(e.closest('.sb')&&[...e.children].some(c=>c.scrollWidth>c.clientWidth))}).map(e=>e.id||e.className||e.tagName)}}
   return out;
 }
 run().catch(e=>({crash:String(e&&e.stack||e)})).then(r=>fetch('/results',{method:'POST',body:JSON.stringify(r)}));

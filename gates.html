@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bits vs qubits: how the gates compare · Qubit Bench</title>
+<meta name="description" content="What quantum gates share with classical logic gates and where they differ, with three hands-on labs on reversibility, interference and copying.">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<main class="band"><div class="wrap read">
+<nav class="nav" aria-label="Pages"><a href="index.html">Bench</a><a href="gates.html" aria-current="page">Bits vs qubits</a><a href="together.html">Qubits together</a></nav>
+<h1>Bits, qubits and their gates</h1>
+<p class="lede">A classical gate turns 0s and 1s into 0s and 1s. A quantum gate turns one list of amplitudes into another. Quantum gates can do everything classical gates do, plus some things no classical gate can, but they have to follow stricter rules.</p>
+
+<section><h2>Side by side</h2>
+<div class="card"><table class="cmp"><thead><tr><th></th><th>Classical</th><th>Quantum</th><th>Same?</th></tr></thead><tbody>
+<tr><td>What one unit holds</td><td data-l="Classical">0 or 1</td><td data-l="Quantum">Two amplitudes, α for |0⟩ and β for |1⟩</td><td data-l="Same">Different</td></tr>
+<tr><td>How a gate is described</td><td data-l="Classical">A truth table</td><td data-l="Quantum">A unitary matrix</td><td data-l="Same">Similar: both list what happens to every input</td></tr>
+<tr><td>NOT</td><td data-l="Classical">Swaps 0 and 1</td><td data-l="Quantum">X swaps α and β</td><td data-l="Same">Same on |0⟩ and |1⟩</td></tr>
+<tr><td>XOR</td><td data-l="Classical">Two bits in, one bit out</td><td data-l="Quantum">CNOT writes A XOR B over B and keeps A</td><td data-l="Same">Same logic, but nothing is lost</td></tr>
+<tr><td>Gates with one input</td><td data-l="Classical">Four: keep, flip, always 0, always 1</td><td data-l="Quantum">Infinitely many: every rotation of the Bloch sphere</td><td data-l="Same">Different</td></tr>
+<tr><td>Running a gate backwards</td><td data-l="Classical">Often impossible</td><td data-l="Quantum">Always possible</td><td data-l="Same">Different: see lab 1</td></tr>
+<tr><td>Randomness</td><td data-l="Classical">Random steps can't cancel each other out</td><td data-l="Quantum">Amplitudes can cancel, so an even split can become certain again</td><td data-l="Same">Different: see lab 2</td></tr>
+<tr><td>Copying a value</td><td data-l="Classical">Split the wire</td><td data-l="Quantum">Impossible for an unknown state</td><td data-l="Same">Different: see lab 3</td></tr>
+<tr><td>Reading a value</td><td data-l="Classical">Any time, with no effect</td><td data-l="Quantum">Gives one bit per qubit and usually changes the state</td><td data-l="Same">Different</td></tr>
+<tr><td>Enough to build everything</td><td data-l="Classical">NAND alone</td><td data-l="Quantum">H, T and CNOT, as closely as you like</td><td data-l="Same">Similar: a small kit is enough</td></tr>
+</tbody></table></div></section>
+
+<section><h2>Every quantum gate can run backwards</h2>
+<p>If an AND gate outputs 0, you can't tell whether the inputs were 00, 01 or 10. That information is gone. Quantum gates never lose information this way: each one has an inverse that restores the input exactly.</p>
+<p>Classical logic still fits. The trick is to keep the inputs and write the answer onto an extra qubit. The Toffoli gate does this for AND: it flips a third qubit only when the first two are both 1.</p>
+<div class="card lab" id="rev"><h3>Lab 1: run a gate backwards</h3>
+<p>Choose a gate and set its inputs. Can you work out the inputs from the output alone?</p>
+<div class="ctl"><div class="grp"><span>Gate</span><select id="rg" aria-label="Classical gate"><option>AND</option><option>OR</option><option>NAND</option><option>XOR</option><option>NOT</option></select></div>
+<div class="grp"><span>Inputs</span><div class="row"><button class="chip" id="ra" aria-pressed="false">A = 0</button><button class="chip" id="rb" aria-pressed="false">B = 0</button></div></div></div>
+<div class="two"><div><h3>Classical gate</h3><p class="big" id="rc"></p><p id="rcx"></p></div>
+<div><h3>Quantum version</h3><p class="big" id="rq"></p><p id="rqx"></p></div></div>
+<p class="verdict" role="status" id="rv"></p></div></section>
+
+<section><h2>Amplitudes can cancel</h2>
+<p>This is the difference that matters most. Probabilities are never negative, so mixing them can only blur things. Amplitudes can be negative, so two ways of reaching the same result can cancel out. That is called interference.</p>
+<p>H looks like a coin flip: apply it to |0⟩ and you measure 0 or 1 with equal chance. Apply it twice and the difference shows.</p>
+<div class="card lab" id="coin"><h3>Lab 2: flip twice</h3>
+<p>Both sides start at 0. Predict what happens on the second press.</p>
+<div class="ctl"><div class="row"><button id="cf">Apply both once</button><button id="cr">Reset</button></div><span class="mute" id="cn"></span></div>
+<div class="two"><div><h3>Fair coin flip</h3><div id="cc"></div><p class="mute" id="ccx"></p></div>
+<div><h3>H gate</h3><div id="ch"></div><p class="mute" id="chx"></p></div></div>
+<p class="verdict" role="status" id="cv"></p>
+<p><a href="index.html#preset=hh">Open H H in the bench</a> to step through the matrices.</p></div></section>
+
+<section><h2>You can't copy an unknown qubit</h2>
+<p>A classical wire can split in two. The closest quantum move is a CNOT onto a blank |0⟩ qubit, which does copy a plain 0 or 1. Try it on a superposition.</p>
+<div class="card lab" id="copy"><h3>Lab 3: try to copy a qubit</h3>
+<div class="ctl"><div class="grp"><span>Qubit to copy</span><div class="row"><button class="chip" data-in="0" aria-pressed="true">|0⟩</button><button class="chip" data-in="1" aria-pressed="false">|1⟩</button><button class="chip" data-in="+" aria-pressed="false">|+⟩</button></div></div></div>
+<div class="two"><div><h3>What CNOT gives you</h3><div id="kc"></div></div><div><h3>What two real copies would give</h3><div id="kt"></div></div></div>
+<p class="verdict" role="status" id="kv"></p>
+<p><a href="index.html#preset=bell">Open this circuit in the bench</a> to see both Bloch arrows shrink to nothing.</p></div>
+<p style="margin-top:18px">No other gate would do better. The no-cloning theorem proves that no quantum operation can copy every state. It is why quantum error correction can't simply keep backups, and why eavesdropping on quantum key distribution leaves traces.</p></section>
+
+<section><h2>What to take away</h2>
+<p>Classical logic survives inside quantum computing: X is NOT, CNOT is a reversible XOR, and Toffoli covers AND. What's new is H, S and T, because they create and steer amplitudes that can later cancel.</p>
+<p>One qubit doing this is only a curiosity. <a href="together.html">Next: what changes when qubits work together</a>.</p></section>
+</div></main>
+<script src="quantum.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),pct=p=>(p*100).toFixed(1).replace(/\.0$/,'')+'%';
+const meter=(label,p)=>`<div class="meter"><span>${label}</span><div class="bar"><i style="width:${(p*100).toFixed(2)}%"></i></div><span>${pct(p)}</span></div>`;
+const press=(b,on)=>b.setAttribute('aria-pressed',on);
+
+// Lab 1. Reversible circuits act on bits [A, B, helper]: X flips one, CX and CCX flip the last if the others are 1.
+const F={AND:(a,b)=>a&b,OR:(a,b)=>a|b,NAND:(a,b)=>1-(a&b),XOR:(a,b)=>a^b,NOT:a=>1-a};
+const C={AND:[['CCX',0,1,2]],NAND:[['CCX',0,1,2],['X',2]],OR:[['X',0],['X',1],['CCX',0,1,2],['X',0],['X',1],['X',2]],XOR:[['CX',0,1]],NOT:[['X',0]]};
+const NAMES={AND:'One Toffoli gate, with a helper qubit that starts at 0.',NAND:'A Toffoli gate, then X on the helper qubit.',OR:'X on A and B, a Toffoli gate, then X on all three qubits.',XOR:'One CNOT. It needs no helper: the answer replaces B.',NOT:'One X gate.'};
+const rev=(bits,ops)=>{const b=[...bits];for(const [,...q] of ops){const t=q.pop();if(q.every(i=>b[i]))b[t]^=1}return b};
+let A=1,B=0;
+function lab1(){const g=$('rg').value,one=g==='NOT',f=F[g](A,B),inputs=one?[[0],[1]]:[[0,0],[0,1],[1,0],[1,1]];
+ const could=inputs.filter(i=>F[g](...i)===f).map(i=>i.join(''));
+ $('ra').textContent='A = '+A;$('rb').textContent='B = '+B;press($('ra'),!!A);press($('rb'),!!B);$('rb').hidden=one;
+ $('rc').textContent=(one?A:`${A}${B}`)+' → '+f;
+ $('rcx').textContent=`Inputs that give ${f}: ${could.join(', ')}.`;
+ const start=one?[A]:g==='XOR'?[A,B]:[A,B,0],end=rev(start,C[g]),back=rev(end,[...C[g]].reverse());
+ $('rq').textContent=`|${start.join('')}⟩ → |${end.join('')}⟩`;
+ $('rqx').textContent=`${NAMES[g]} Backwards: |${end.join('')}⟩ → |${back.join('')}⟩.`;
+ $('rv').textContent=(could.length>1?`From the classical output alone, ${could.length} different inputs are possible, so it can't be undone.`:one?'NOT is the one gate here that is already reversible, so X needs no extra qubit.':'This output has only one possible input, but the other output value has three. The gate as a whole still loses information.')+(one?'':' The quantum version keeps enough to get back to where it started.')}
+$('rg').onchange=lab1;$('ra').onclick=()=>{A^=1;lab1()};$('rb').onclick=()=>{B^=1;lab1()};
+
+// Lab 2. The coin mixes probabilities; H is run through the simulator.
+let k=0;
+function lab2(){let c=[1,0];for(let i=0;i<k;i++)c=[(c[0]+c[1])/2,(c[0]+c[1])/2];
+ const s=Q.run(1,Array(k).fill({g:'H',t:0})),p=Q.probs(s);
+ $('cn').textContent=`Applied ${k} time${k===1?'':'s'}`;
+ $('cc').innerHTML=meter('0',c[0])+meter('1',c[1]);$('ch').innerHTML=meter('|0⟩',p[0])+meter('|1⟩',p[1]);
+ $('ccx').textContent=k?'Chance of 1: ½·½ + ½·½ = ½ on every flip after the first. The history is gone.':'Certain to be 0.';
+ if(k===1)$('ccx').textContent='Chance of 1: ½.';
+ $('chx').textContent=`Amplitudes: ${Q.fC(s[0])} for |0⟩, ${Q.fC(s[1])} for |1⟩.`;
+ $('cv').textContent=k===0?'Both are certain to read 0.':k===1?'The measured chances match. From this step alone you could not tell them apart.':k%2?'H is back to an even split, and the coin has not moved.':'The coin stays at 50/50, but H is back to a certain 0. The two routes to |1⟩ had amplitudes +1/2 and −1/2, so they cancelled. The two routes to |0⟩ added up to 1.'}
+$('cf').onclick=()=>{k++;lab2()};$('cr').onclick=()=>{k=0;lab2()};
+
+// Lab 3. Prepare q0, then CNOT onto a blank q1; compare with preparing both qubits the same way.
+const PREP={0:[],1:['X'],'+':['H']};let inp='0';
+function lab3(){const on=t=>PREP[inp].map(g=>({g,t})),got=Q.probs(Q.run(2,[...on(0),{g:'CX',c:0,t:1}])),want=Q.probs(Q.run(2,[...on(0),...on(1)]));
+ const show=p=>p.map((x,i)=>meter(Q.ket(2,i),x)).join('');$('kc').innerHTML=show(got);$('kt').innerHTML=show(want);
+ document.querySelectorAll('[data-in]').forEach(b=>press(b,b.dataset.in===inp));
+ const same=got.every((x,i)=>Math.abs(x-want[i])<1e-9);
+ $('kv').textContent=same?`It worked: both qubits are now |${inp}⟩. CNOT can copy a plain 0 or 1.`:'Not a copy. Two separate |+⟩ qubits would give all four results equally often. These two always agree, because CNOT entangled them into a Bell pair.'}
+$('copy').addEventListener('click',e=>{const b=e.target.closest('[data-in]');if(b){inp=b.dataset.in;lab3()}});
+lab1();lab2();lab3();
+}
+</script>
+</body></html>

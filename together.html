@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Why qubits can do more together · Qubit Bench</title>
+<meta name="description" content="Why groups of qubits can do things groups of bits cannot, and where the limits are, with hands-on labs on scaling, entanglement and Grover's search.">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<main class="band"><div class="wrap read">
+<nav class="nav" aria-label="Pages"><a href="index.html">Bench</a><a href="gates.html">Bits vs qubits</a><a href="together.html" aria-current="page">Qubits together</a></nav>
+<h1>Why qubits can do more together</h1>
+<p class="lede">Bits already gain a lot from teamwork: eight of them can hold any of 256 values, and gates combine them into arithmetic. Qubits work together in the same way, and also in two ways that bits can't: they can be entangled, and their amplitudes can cancel.</p>
+<div class="card"><h3>First, a common mistake</h3>
+<p>You may have heard that a quantum computer tries every answer at once and picks the right one. It doesn't. You can put n qubits into a superposition of all 2ⁿ values, but measuring them gives you just one of those values, chosen at random.</p>
+<p>The skill in quantum computing is making the wrong answers cancel before you measure. That works for some problems and not for most.</p></div>
+
+<section><h2>The description grows very fast</h2>
+<p>To write down the state of n ordinary bits, you need n digits. To write down the state of n qubits, you generally need 2ⁿ amplitudes, because entangled qubits can't be described one at a time.</p>
+<div class="card lab" id="grow"><h3>Lab 1: add qubits</h3>
+<label class="grp"><span id="gl"></span><input type="range" id="gn" min="1" max="60" value="10"></label>
+<div class="two" style="margin-top:12px"><div><p class="mute">To describe that many bits</p><p class="big" id="gb"></p></div><div><p class="mute">To describe that many qubits</p><p class="big" id="gq"></p></div></div>
+<p class="verdict" role="status" id="gv"></p></div>
+<p style="margin-top:18px">Size alone isn't the advantage, though. Ordinary random bits also need 2ⁿ numbers to describe, one probability for each combination. The difference is that probabilities are never negative, so they can't cancel. Amplitudes can.</p></section>
+
+<section><h2>Entangled qubits beat any plan made with bits</h2>
+<p>Two bits can agree because someone set them up that way. Entangled qubits can do something stronger, and this game proves it.</p>
+<p>Alice and Bob are apart and can't talk. Each is asked a random yes/no question: Alice gets x, Bob gets y. Each answers 0 or 1. They win if their answers <b>match</b>, except when both questions are 1, when their answers must <b>differ</b>.</p>
+<div class="card lab" id="game"><h3 style="margin-bottom:14px">Lab 2: beat 75%</h3>
+<div class="two"><div><h3>Plan with bits</h3><p>Decide every answer in advance.</p>
+<div class="plan" id="ans"><button class="chip" data-a="0"></button><button class="chip" data-a="1"></button><button class="chip" data-a="2"></button><button class="chip" data-a="3"></button></div></div>
+<div><h3>Plan with a Bell pair</h3><p>Each holds half of an entangled pair and picks an angle to measure at.</p>
+<div id="angs"></div><button id="best">Use the best angles</button></div></div>
+<div class="scroll"><table style="margin-top:14px"><thead><tr><th>Questions</th><th>To win</th><th class="n">With bits</th><th class="n">With qubits</th></tr></thead><tbody id="gt"></tbody></table></div>
+<div style="margin-top:12px" id="gm"></div>
+<div class="row" style="align-items:center"><button id="play">Play 1,000 rounds</button><span class="mute" id="pl"></span></div>
+<p class="verdict" role="status" id="gw"></p></div>
+<p style="margin-top:18px">With bits, 75% is the ceiling: there are only 16 plans, none wins more than three of the four cases, and choosing between plans at random doesn't help. With a Bell pair the best possible is about 85.4%. This is the CHSH game, a form of Bell's theorem, and the effect has been confirmed in many experiments.</p>
+<p>It doesn't let Alice send Bob a message. Each of them alone still sees a fair coin. The extra strength only shows when their answers are compared.</p></section>
+
+<section><h2>Making wrong answers cancel</h2>
+<p>Grover's search shows cancellation doing useful work. One of eight boxes is marked. You have a checker that recognises the marked box, and you want to use it as few times as possible.</p>
+<p>Each round has two moves. <b>Check</b> flips the sign of the marked amplitude, which changes no probabilities by itself. <b>Reflect</b> flips every amplitude around the average, which turns that hidden sign into a taller bar.</p>
+<div class="card lab" id="grov"><h3>Lab 3: search eight boxes with three qubits</h3>
+<div class="ctl"><div class="grp"><span>Marked box (you play the checker)</span><select id="mk" aria-label="Marked box"></select></div>
+<div class="row"><button id="gs"></button><button id="gr">Reset</button></div></div>
+<div class="sb" id="bars" role="img"></div>
+<p class="mute">Bars above the line are positive amplitudes and bars below are negative. The percentage is the chance of measuring that box.</p>
+<div id="gc"></div><p class="verdict" role="status" id="gx"></p></div>
+<p style="margin-top:18px">The advantage grows with size. Searching a million unsorted items takes about 500,000 checks on average with bits, and about 785 with Grover's method. That is a big saving, but it is a square root, not magic, and it has been proved that no quantum method can do fundamentally better on this problem.</p></section>
+
+<section><h2>What this adds up to</h2>
+<div class="card"><table class="cmp"><thead><tr><th>Problem</th><th>What qubits offer</th></tr></thead><tbody>
+<tr><td>Factoring large numbers</td><td>Shor's algorithm is vastly faster than any known classical method. No one has proved that a fast classical method can't exist.</td></tr>
+<tr><td>Simulating molecules and materials</td><td>Large speedups are expected for some problems, because the thing being simulated is quantum too.</td></tr>
+<tr><td>Searching without any structure</td><td>A square-root saving in checks, and no more.</td></tr>
+<tr><td>Spreadsheets, web pages, video</td><td>No known advantage. Ordinary computers are the right tool.</td></tr>
+</tbody></table></div>
+<p style="margin-top:18px">There is also a practical catch. This site simulates perfect qubits, but real ones pick up errors, and correcting those errors takes many physical qubits for each reliable one.</p>
+<p>To build entanglement yourself, open the <a href="index.html#preset=bell">Bell pair</a> or the three-qubit <a href="index.html#preset=ghz">GHZ state</a> in the bench. For cancellation in its smallest useful form, step through Deutsch's algorithm with a <a href="index.html#preset=dc">constant</a> and a <a href="index.html#preset=db">balanced</a> function.</p></section>
+</div></main>
+<script src="quantum.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),pct=p=>(p*100).toFixed(1).replace(/\.0$/,'')+'%';
+const meter=(label,p)=>`<div class="meter"><span>${label}</span><div class="bar"><i style="width:${(p*100).toFixed(2)}%"></i></div><span>${pct(p)}</span></div>`;
+
+// Lab 1. 16 bytes per amplitude: two 8-byte numbers.
+const bytes=n=>{const u=['bytes','KiB','MiB','GiB','TiB','PiB','EiB'],e=n+4,i=Math.floor(e/10);return 2**(e%10)+' '+u[i]};
+function lab1(){const n=+$('gn').value;$('gl').textContent=`${n} ${n===1?'qubit':'qubits'}`;$('gb').textContent=`${n} ${n===1?'digit':'digits'}`;$('gq').textContent=(2n**BigInt(n)).toLocaleString('en-US')+' amplitudes';
+ $('gv').textContent=`Storing every amplitude takes ${bytes(n)} at 16 bytes each. `+(n<27?'A phone could manage that.':n<34?'That is within reach of a laptop or workstation.':n<48?'That is large server or supercomputer territory.':'That is more memory than typical supercomputers have. Cleverer methods can still simulate some circuits this large.')+' Each qubit you add doubles it.'}
+$('gn').oninput=lab1;
+
+// Lab 2. ans = Alice's answers to x=0,1 then Bob's to y=0,1. ang uses the same order, in degrees.
+let ans=[0,0,0,0],ang=[0,0,0,0];const WHO=['Alice, if x = 0','Alice, if x = 1','Bob, if y = 0','Bob, if y = 1'],CASES=[[0,0],[0,1],[1,0],[1,1]];
+const rot=d=>{const t=d*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return[[[c,0],[s,0]],[[-s,0],[c,0]]]};
+// Measuring at an angle is a rotation followed by an ordinary measurement of the Bell pair.
+const qwin=([x,y])=>{const p=Q.probs(Q.run(2,[{g:'H',t:0},{g:'CX',c:0,t:1},{m:rot(ang[x]),t:0},{m:rot(ang[2+y]),t:1}]));return x&y?p[1]+p[2]:p[0]+p[3]};
+const cwin=([x,y])=>+((ans[x]^ans[2+y])===(x&y)),avg=f=>CASES.reduce((s,c)=>s+f(c),0)/4;
+$('angs').innerHTML=WHO.map((w,i)=>`<label class="grp"><span>${w}: <b id="av${i}"></b></span><input type="range" min="-90" max="90" step="7.5" data-g="${i}"></label>`).join('');
+function lab2(){document.querySelectorAll('[data-a]').forEach(b=>{const i=+b.dataset.a;b.textContent=`${WHO[i]}: ${ans[i]}`;b.setAttribute('aria-pressed',!!ans[i])});
+ document.querySelectorAll('[data-g]').forEach(r=>{const i=+r.dataset.g;r.value=ang[i];$('av'+i).textContent=ang[i]+'°'});
+ $('gt').innerHTML=CASES.map(c=>`<tr><td>x = ${c[0]}, y = ${c[1]}</td><td>${c[0]&c[1]?'Differ':'Match'}</td><td class="n">${cwin(c)?'Win':'Lose'}</td><td class="n">${pct(qwin(c))}</td></tr>`).join('');
+ const c=avg(cwin),q=avg(qwin);$('gm').innerHTML=meter('Bits',c)+meter('Qubits',q);$('pl').textContent='';
+ $('gw').textContent=q>0.75+1e-9?`Your Bell pair wins ${pct(q)} of the time. No plan made with bits can do that.`:(c>0.7?'Your plan with bits is already as good as it gets: 75%.':`Your plan with bits wins ${pct(c)}. The best possible is 75%.`)+' Now adjust the angles until the qubits beat 75%.'}
+$('ans').onclick=e=>{const b=e.target.closest('[data-a]');if(b){ans[+b.dataset.a]^=1;lab2()}};
+$('angs').oninput=e=>{ang[+e.target.dataset.g]=+e.target.value;lab2()};
+$('best').onclick=()=>{ang=[0,45,22.5,-22.5];lab2()};
+$('play').onclick=()=>{let c=0,q=0;for(let i=0;i<1000;i++){const k=CASES[Math.floor(Math.random()*4)];c+=cwin(k);q+=Math.random()<qwin(k)}$('pl').textContent=`Simulated: bits won ${c}, qubits won ${q}.`};
+
+// Lab 3. Each round of Grover's search is a sign flip, then a reflection about the mean.
+let amp,moves,mark=5;
+$('mk').innerHTML=[...Array(8)].map((_,i)=>`<option value="${i}">${Q.ket(3,i)}</option>`).join('');$('mk').value=mark;
+const fresh=()=>{amp=Q.run(3,[0,1,2].map(t=>({g:'H',t}))).map(a=>a[0]);moves=0};
+function lab3(){const k=Math.ceil(moves/2),half=moves%2,p=amp.map(a=>a*a);
+ $('gs').textContent=half?'Reflect around the average':'Check: flip the marked sign';
+ $('bars').innerHTML||($('bars').innerHTML=amp.map((_,i)=>`<div><div class="plot"><i></i></div><div>${Q.ket(3,i).slice(1,-1)}</div><div></div><div class="mute"></div></div>`).join(''));
+ [...$('bars').children].forEach((d,i)=>{const h=Math.abs(amp[i])*50;d.className=i===mark?'on':'';const b=d.querySelector('i');b.style.height=h+'%';b.style.top=(amp[i]>0?50-h:50)+'%';b.style.borderRadius=amp[i]>0?'4px 4px 0 0':'0 0 4px 4px';
+  d.children[2].textContent=amp[i].toFixed(2).replace('-','−');d.children[3].textContent=pct(p[i])});
+ $('bars').setAttribute('aria-label','Amplitudes: '+amp.map((a,i)=>`${Q.ket(3,i)} ${a.toFixed(2)}`).join(', '));
+ $('gc').innerHTML=`<p>Chance of naming the marked box after ${k} ${k===1?'check':'checks'} (with bits, guess if you haven't found it):</p>`+meter('Qubits',p[mark])+meter('Bits',Math.min(1,(k+1)/8));
+ $('gx').textContent=!moves?'All eight boxes are equally likely, so measuring now is a blind guess.':half?'The marked amplitude changed sign, but every percentage is the same as before. Measuring now would tell you nothing new.':k===1?'The wrong answers partly cancelled and the marked one grew. One check has done the work of several.':k===2?'This is the best moment to measure: about 94.5%.':k===3?'Too far. Extra rounds make the marked bar shrink again, so you have to know when to stop.':'The marked bar keeps rising and falling as you add rounds. More steps are not always better.'}
+$('gs').onclick=()=>{if(moves%2){const m=amp.reduce((a,b)=>a+b)/8;amp=amp.map(a=>2*m-a)}else amp=amp.map((a,i)=>i===mark?-a:a);moves++;lab3()};
+$('gr').onclick=()=>{fresh();lab3()};$('mk').onchange=e=>{mark=+e.target.value;fresh();lab3()};
+fresh();lab1();lab2();lab3();
+}
+</script>
+</body></html>
