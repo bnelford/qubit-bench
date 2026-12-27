@@ -67,6 +67,7 @@ a{color:inherit}a:focus-visible,input:focus-visible{outline:3px solid var(--red)
 input[type=range]{width:100%;min-height:44px;accent-color:var(--red);cursor:pointer}
 .plan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .sb{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.sb .mute{font-size:inherit}
 .sb .plot{position:relative;height:150px;background:linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}
 .sb .plot i{position:absolute;left:50%;width:min(24px,70%);transform:translateX(-50%);background:var(--ink);transition:top .3s,height .3s}
 .sb .on .plot i{background:var(--red)}.sb .on{font-weight:600}
