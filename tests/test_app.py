@@ -33,7 +33,7 @@ GATES = {
     "S": [[1, 0], [0, 1j]],
     "T": [[1, 0], [0, cmath.exp(1j * math.pi / 4)]],
 }
-P0, P1 = [[1, 0], [0, 0]], [[0, 0], [0, 1]]
+P1 = [[0, 0], [0, 1]]
 
 
 # --- Independent simulator -------------------------------------------------
@@ -47,12 +47,13 @@ def on_qubits(n, ops):
     return functools.reduce(kron, [ops.get(q, GATES["I"]) for q in range(n)])
 
 
-def operator(n, gate, target, control=None):
-    if gate != "CX":
+def operator(n, gate, target, *controls):
+    if not controls:
         return on_qubits(n, {target: GATES[gate]})
-    off = on_qubits(n, {control: P0})
-    on = on_qubits(n, {control: P1, target: GATES["X"]})
-    return [[x + y for x, y in zip(r, s)] for r, s in zip(off, on)]
+    # Identity, with the part where every control is 1 swapped for X on the target.
+    fires = {c: P1 for c in controls}
+    parts = zip(on_qubits(n, {}), on_qubits(n, fires), on_qubits(n, {**fires, target: GATES["X"]}))
+    return [[i - p + x for i, p, x in zip(*rows)] for rows in parts]
 
 
 def matvec(m, v):
@@ -168,12 +169,16 @@ def make_circuits():
         for t in range(n):
             circuits += [{"n": n, "steps": prep + [(g, t)]} for g in GATES]
             circuits += [{"n": n, "steps": prep + [("CX", t, c)]} for c in range(n) if c != t]
+        if n == 3:
+            circuits += [{"n": 3, "steps": prep + [("CCX", t, *{0, 1, 2} - {t})]} for t in range(3)]
     rng = random.Random(2026)
     for _ in range(60):
         n = rng.choice((1, 2, 3))
         steps = []
         for _ in range(rng.randint(1, 10)):
-            if n > 1 and rng.random() < 0.3:
+            if n == 3 and rng.random() < 0.2:
+                steps.append(("CCX", *rng.sample(range(3), 3)))
+            elif n > 1 and rng.random() < 0.3:
                 steps.append(("CX", *rng.sample(range(n), 2)))
             else:
                 steps.append((rng.choice("IXYZHST"), rng.randrange(n)))
@@ -238,6 +243,7 @@ class QubitBench(unittest.TestCase):
         want = {
             "hzh": [0, 1], "sup": [R, R], "hh": [1, 0], "tttt": [0, 1], "ys": [0, 1j],
             "bell": [R, 0, 0, R], "ghz": [R, 0, 0, 0, 0, 0, 0, R],
+            "tof": [0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5],
             "dc": [R, -R, 0, 0], "db": [0, 0, R, -R],
         }
         self.assertEqual(set(self.r["presets"]), set(want))
@@ -259,6 +265,9 @@ class QubitBench(unittest.TestCase):
             "column": "Step 1 of 2", "cnotDisabledOnSameQubit": True,
             "keys": "IXYZHST", "left": "Step 6 of 7", "right": "Step 7 of 7",
             "backspace": "Step 6 of 6", "cnotKey": "Step 1: CNOT, control q0, target q1",
+            "toffoliOnTwo": [True, "Step 1 of 1"],
+            "toffoliKey": "Step 1: Toffoli, controls q0 and q2, target q1",
+            "toffoliReload": True, "toffoliDropped": "Step 0 of 0",
         })
 
     def test_circuit_survives_reload(self):

@@ -10,11 +10,11 @@ An interactive bench for learning how quantum gates work. Build a circuit on one
 
 ## What it does
 
-- Builds circuits from the I, X, Y, Z, H, S and T gates plus CNOT
+- Builds circuits from the I, X, Y, Z, H, S and T gates plus CNOT and Toffoli
 - Shows the gate matrix, the state vector before and after, and (for two or three qubits) the full operator matrix
 - Draws a Bloch sphere per qubit; the arrow shrinks when a qubit is entangled
 - Samples 1,024 simulated measurement shots
-- Includes presets: HZH = X, a Bell pair, a GHZ state, and Deutsch's algorithm with constant and balanced oracles
+- Includes presets: HZH = X, a Bell pair, a GHZ state, a Toffoli AND table, and Deutsch's algorithm with constant and balanced oracles
 - Has a reference card for every gate
 
 Two explainer pages come with hands-on labs:
@@ -28,6 +28,7 @@ Two explainer pages come with hands-on labs:
 | --- | --- |
 | `I` `X` `Y` `Z` `H` `S` `T` | Add that gate on the target qubit |
 | `C` | Add a CNOT |
+| `F` | Add a Toffoli (three qubits; the two that aren't the target are the controls) |
 | `←` `→` | Step backward or forward |
 | `Backspace` | Delete the current step |
 | Click a circuit column | Jump to that step |

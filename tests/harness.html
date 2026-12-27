@@ -61,6 +61,10 @@ async function run(){
   for(const k of 'ixyzhst')key(k);ui.keys=$$('#circ svg g text').map(t=>t.textContent).join('');
   key('ArrowLeft');ui.left=step();key('ArrowRight');ui.right=step();key('Backspace');ui.backspace=step();
   pick('#nq','2');click('#clr');click('[data-t="1"]');click('[data-k="0"]');key('c');ui.cnotKey=$('#mt').textContent;
+  key('f');ui.toffoliOnTwo=[$('[data-g="CCX"]').disabled,step()];
+  pick('#nq','3');click('#clr');click('[data-t="1"]');key('f');ui.toffoliKey=$('#mt').textContent;
+  const tof=JSON.stringify(view());await open();ui.toffoliReload=JSON.stringify(view())===tof;
+  pick('#nq','2');ui.toffoliDropped=step();
 
   pick('#pre','ghz');click('#prev');const before=JSON.stringify(view());await open();
   out.persisted=JSON.stringify(view())===before;
