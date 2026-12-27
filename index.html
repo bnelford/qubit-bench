@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qubit Bench</title>
+<meta name="description" content="An interactive quantum circuit bench for one to three qubits: step through gates and see the matrix math, state vector and Bloch spheres.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a precise, calm lab instrument that explains itself
+   IDEA: a bench control panel for one to three qubits, with a scope-style "now" line
+   PICTURE: the live circuit with a red now-line, beside a Bloch sphere per qubit
+   COLOUR and TYPE: steel panel, black ink, white cards, alarm red for the state; Inter Tight + Inter
+   LAYOUT: circuit + spheres first, controls, then matrix x vector math and amplitudes, then the gate reference */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#1f2327);--ink:light-dark(#0b0d0f,#e9edf0);--mute:light-dark(#4d565e,#98a2ab);--line:light-dark(#a9b3bb,#3b4249);--soft:light-dark(#eef1f3,#2a2f34);--red:#e8251a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,46px)}h2{font-size:24px;margin-bottom:10px}h3{font-size:18px}
+.lede{color:var(--mute);max-width:68ch;margin:8px 0 0}
+.top{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;margin-top:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+pre,.scroll{overflow-x:auto}
+#circ svg{display:block;cursor:pointer}
+.bl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.bl figure{margin:0;text-align:center}.bl svg{width:100%;max-width:190px}
+.bl figcaption{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ctl{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end;margin-top:14px}
+.grp{display:flex;flex-direction:column;gap:6px}.grp>span{font-size:13px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button,select{font:inherit;font-size:16px;min-height:44px;min-width:44px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:0 12px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.gate{font-family:"Inter Tight",sans-serif;font-weight:700;font-size:18px;min-width:50px;background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.math{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.eq{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-variant-numeric:tabular-nums;margin:12px 0}
+.op{font-size:22px;color:var(--mute)}
+.mat{display:inline-grid;gap:4px 14px;padding:6px 10px;border-left:2px solid var(--ink);border-right:2px solid var(--ink);border-radius:6px;text-align:center;font-size:15px;white-space:nowrap}
+.mat.sm{font-size:12px;gap:2px 10px}
+.mat .k{color:var(--mute);font-size:12px;text-align:right}
+.mat .hl{color:var(--red);font-weight:600}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:500}td.n{text-align:right;white-space:nowrap}
+.bar{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;min-width:50px}.bar i{display:block;height:100%;background:var(--red)}
+.ref{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.ref p{margin:6px 0;font-size:15px}.ref .mat{margin:8px 0}
+.mute{color:var(--mute);font-size:14px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mute)}
+kbd{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:4px;padding:0 5px;background:var(--soft)}
+@media(max-width:820px){.top,.math{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:5px 4px;font-size:14px}.hide-s{display:none}}
+</style></head><body>
+<section class="band"><div class="wrap">
+<h1>Qubit Bench</h1>
+<p class="lede">Build a circuit from single-qubit gates (I, X, Y, Z, H, S, T) plus CNOT, then step through it. Every step shows the gate's matrix multiplying the state vector, and each qubit's Bloch sphere.</p>
+<div class="top">
+ <div class="card"><div class="scroll" id="circ"></div>
+  <div class="row" style="margin-top:10px;align-items:center">
+   <button id="prev" aria-label="Previous step">◀</button><button id="next" aria-label="Next step">▶</button>
+   <span id="stepl" class="mute"></span>
+  </div></div>
+ <div class="card"><h3>Bloch spheres</h3><div class="bl" id="bloch" style="margin-top:8px"></div></div>
+</div>
+<div class="card ctl">
+ <div class="grp"><span>Add gate at the red line</span><div class="row" id="gates"></div></div>
+ <div class="grp"><span>Target qubit</span><div class="row" id="tg"></div></div>
+ <div class="grp" id="cgrp"><span>CNOT control</span><div class="row" id="cg"></div></div>
+ <div class="grp"><span>Qubits</span><select id="nq" aria-label="Number of qubits"><option>1</option><option>2</option><option>3</option></select></div>
+ <div class="grp"><span>Edit</span><div class="row"><button id="del">Delete step</button><button id="undo">Undo</button><button id="clr">Clear</button></div></div>
+ <div class="grp"><span>Preset circuits</span><select id="pre" aria-label="Preset circuits"></select></div>
+</div>
+<p class="mute">Keys: <kbd>I</kbd> <kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd> <kbd>H</kbd> <kbd>S</kbd> <kbd>T</kbd> add a gate, <kbd>C</kbd> adds CNOT, <kbd>←</kbd> <kbd>→</kbd> step, <kbd>Backspace</kbd> deletes. Tap any column of the circuit to jump to it. Kets read q0 q1 q2 from left to right.</p>
+<div class="math">
+ <div class="card"><h2 id="mt">The math at this step</h2><div id="eq"></div></div>
+ <div class="card"><h2>State vector</h2><div id="amps"></div>
+  <div class="row" style="margin-top:10px;align-items:center"><button id="shot">Measure 1024 shots</button><span class="mute" id="shotl"></span></div></div>
+</div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Gate reference</h2>
+<p class="lede" style="margin-bottom:14px">A qubit state is a column vector (α, β) with |α|² + |β|² = 1: α is the amplitude of |0⟩, β of |1⟩. A gate is a 2×2 unitary matrix, and applying it is matrix × vector. Every single-qubit gate is a rotation of the Bloch sphere.</p>
+<div class="ref" id="ref"></div>
+<p class="mute" style="margin-top:14px">Global phase (multiplying the whole vector by e<sup>iφ</sup>) changes nothing measurable, so the Bloch sphere ignores it. Relative phase between |0⟩ and |1⟩ is what Z, S and T change, and H is what converts that phase into measurable probability.</p>
+</div></section>
+<script>
+{
+const R2=Math.SQRT1_2,$=id=>document.getElementById(id),K='qbench-v1';
+const G={
+I:{n:'Identity',m:[[[1,0],[0,0]],[[0,0],[1,0]]],tex:[['1','0'],['0','1']],d:'Leaves every state unchanged. In real hardware it marks an idle time slot.',a:'|0⟩ → |0⟩, |1⟩ → |1⟩',b:'No rotation.'},
+X:{n:'Pauli-X (NOT)',m:[[[0,0],[1,0]],[[1,0],[0,0]]],tex:[['0','1'],['1','0']],d:'The quantum NOT: swaps the amplitudes of |0⟩ and |1⟩. |+⟩ is left unchanged.',a:'|0⟩ → |1⟩, |1⟩ → |0⟩',b:'180° about the x-axis.'},
+Y:{n:'Pauli-Y',m:[[[0,0],[0,-1]],[[0,1],[0,0]]],tex:[['0','−i'],['i','0']],d:'Flips the bit and adds a phase of ±i. Y = iXZ.',a:'|0⟩ → i|1⟩, |1⟩ → −i|0⟩',b:'180° about the y-axis.'},
+Z:{n:'Pauli-Z (phase flip)',m:[[[1,0],[0,0]],[[0,0],[-1,0]]],tex:[['1','0'],['0','−1']],d:'Negates the |1⟩ amplitude. Probabilities do not change, so a 0/1 measurement cannot see it alone; put it between two H gates and it acts as X.',a:'|0⟩ → |0⟩, |1⟩ → −|1⟩, |+⟩ → |−⟩',b:'180° about the z-axis.'},
+H:{n:'Hadamard',m:[[[R2,0],[R2,0]],[[R2,0],[-R2,0]]],tex:[['1','1'],['1','−1']],pre:'1/√2',d:'Turns basis states into equal superpositions and back. H·H = I, HXH = Z, HZH = X.',a:'|0⟩ → (|0⟩+|1⟩)/√2 = |+⟩, |1⟩ → (|0⟩−|1⟩)/√2 = |−⟩',b:'180° about the axis halfway between x and z.'},
+S:{n:'Phase (S)',m:[[[1,0],[0,0]],[[0,0],[0,1]]],tex:[['1','0'],['0','i']],d:'A quarter turn of relative phase. S·S = Z.',a:'|0⟩ → |0⟩, |1⟩ → i|1⟩',b:'90° about the z-axis.'},
+T:{n:'T (π/8)',m:[[[1,0],[0,0]],[[0,0],[R2,R2]]],tex:[['1','0'],['0','e<sup>iπ/4</sup>']],d:'An eighth turn of relative phase. T·T = S. H, T and CNOT together can approximate any quantum circuit.',a:'|0⟩ → |0⟩, |1⟩ → e<sup>iπ/4</sup>|1⟩',b:'45° about the z-axis.'}};
+const P={hzh:['H Z H acts as X',1,[['H',0],['Z',0],['H',0]]],sup:['Superposition: H',1,[['H',0]]],hh:['H H = I',1,[['H',0],['H',0]]],
+tttt:['Four T gates = Z',1,[['H',0],['T',0],['T',0],['T',0],['T',0],['H',0]]],ys:['Y vs X: same probabilities, new phase',1,[['Y',0]]],
+bell:['Bell pair (entanglement)',2,[['H',0],['CX',0,1]]],ghz:['GHZ state, 3 qubits',3,[['H',0],['CX',0,1],['CX',1,2]]],
+dc:['Deutsch, constant oracle (q0 → 0)',2,[['X',1],['H',0],['H',1],['I',1],['H',0]]],db:['Deutsch, balanced oracle (q0 → 1)',2,[['X',1],['H',0],['H',1],['CX',0,1],['H',0]]]};
+let st={n:1,steps:[],cur:0,tgt:0,ctl:0},hist=[],shots=null,prevB=null,anim=0;
+const mk=([g,a,b])=>g==='CX'?{g,c:a,t:b}:{g,t:a};
+function loadP(k){const p=P[k];st.n=p[1];st.steps=p[2].map(mk);st.cur=st.steps.length;st.tgt=0;st.ctl=0}
+try{const s=JSON.parse(localStorage.getItem(K));if(s&&s.n>=1&&s.n<=3&&Array.isArray(s.steps)){st.n=s.n;st.steps=s.steps.filter(o=>(G[o.g]||o.g==='CX')&&o.t<s.n&&(o.g!=='CX'||(o.c<s.n&&o.c!==o.t)));st.cur=Math.min(s.cur|0,st.steps.length);st.tgt=Math.min(s.tgt|0,s.n-1);st.ctl=Math.min(s.ctl|0,s.n-1)}else{loadP('hzh');st.cur=2}}catch(e){loadP('hzh');st.cur=2}
+const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]];
+const bit=(i,q)=>(i>>(st.n-1-q))&1,ket=i=>'|'+i.toString(2).padStart(st.n,'0')+'⟩';
+function apply(s,o){const n=st.n,N=1<<n,tm=1<<(n-1-o.t);
+ if(o.g==='CX'){const cm=1<<(n-1-o.c);for(let i=0;i<N;i++)if((i&cm)&&!(i&tm)){const j=i|tm,x=s[i];s[i]=s[j];s[j]=x}return}
+ const m=G[o.g].m;for(let i=0;i<N;i++)if(!(i&tm)){const j=i|tm,a=s[i],b=s[j];s[i]=add(mul(m[0][0],a),mul(m[0][1],b));s[j]=add(mul(m[1][0],a),mul(m[1][1],b))}}
+function sim(k){const s=Array.from({length:1<<st.n},(_,i)=>[i?0:1,0]);for(let i=0;i<k;i++)apply(s,st.steps[i]);return s}
+function bloch(s,q){let c=[0,0],p0=0,p1=0;const tm=1<<(st.n-1-q);for(let i=0;i<s.length;i++)if(!(i&tm)){const a=s[i],b=s[i|tm];c=add(c,mul([a[0],-a[1]],b));p0+=a[0]**2+a[1]**2;p1+=b[0]**2+b[1]**2}return[2*c[0],2*c[1],p0-p1]}
+const KN=[[1,'1'],[R2,'1/√2'],[.5,'1/2'],[R2/2,'1/(2√2)'],[.25,'1/4']];
+function fR(v){const a=Math.abs(v);if(a<1e-7)return'0';const sg=v<0?'−':'';for(const[x,s]of KN)if(Math.abs(a-x)<1e-7)return sg+s;return sg+a.toFixed(3)}
+function fC([r,i]){const zr=Math.abs(r)<1e-7;if(Math.abs(i)<1e-7)return fR(zr?0:r);const s=fR(Math.abs(i)),im=s==='1'?'i':s.startsWith('1/')?s.replace(/^1\//,'i/'):s+'i';return zr?(i<0?'−':'')+im:fR(r)+(i<0?' − ':' + ')+im}
+function fPh(a){const k=a/Math.PI*4,q=Math.round(k);if(Math.abs(k-q)<1e-6){return{0:'0',1:'π/4',2:'π/2',3:'3π/4',4:'π','-4':'π','-1':'−π/4','-2':'−π/2','-3':'−3π/4'}[q]}return(a*180/Math.PI).toFixed(1)+'°'}
+const mat=(rows,cls='')=>`<div class="mat ${cls}" style="grid-template-columns:repeat(${rows[0].length},auto)">${rows.flat().map(c=>`<span>${c}</span>`).join('')}</div>`;
+const vec=(s,hl)=>`<div class="mat" style="grid-template-columns:auto auto">${s.map((a,i)=>`<span class="k">${ket(i)}</span><span class="${hl&&hl.has(i)?'hl':''}">${fC(a)}</span>`).join('')}</div>`;
+function full(o){const N=1<<st.n,M=Array.from({length:N},()=>Array.from({length:N},()=>[0,0])),tm=1<<(st.n-1-o.t);
+ if(o.g==='CX'){const cm=1<<(st.n-1-o.c);for(let j=0;j<N;j++)M[(j&cm)?j^tm:j][j]=[1,0]}
+ else{const m=G[o.g].m;for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(((i^j)&~tm)===0)M[i][j]=m[bit(i,o.t)][bit(j,o.t)]}return M}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
+function push(){hist.push(JSON.stringify(st));if(hist.length>100)hist.shift()}
+function drawCirc(){const cw=54,L=72,rh=50,T=14,n=st.n,len=st.steps.length,W=L+Math.max(len+1,6)*cw+16,H=T*2+n*rh,y=q=>T+rh/2+q*rh;
+ let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Circuit diagram">`;
+ for(let i=-1;i<Math.max(len+1,6);i++)s+=`<rect data-c="${i+1}" x="${i<0?0:L+i*cw}" y="0" width="${i<0?L:cw}" height="${H}" fill="transparent"/>`;
+ for(let q=0;q<n;q++)s+=`<line x1="${L-8}" x2="${W-8}" y1="${y(q)}" y2="${y(q)}" stroke="var(--ink)" stroke-width="1.5" pointer-events="none"/><text x="6" y="${y(q)+5}" fill="var(--ink)" font-size="15" font-weight="600" pointer-events="none">q${q} <tspan fill="var(--mute)" font-weight="400">|0⟩</tspan></text>`;
+ st.steps.forEach((o,i)=>{const x=L+i*cw+cw/2,op=i<st.cur?1:.32;s+=`<g opacity="${op}" pointer-events="none">`;
+  if(o.g==='CX')s+=`<line x1="${x}" x2="${x}" y1="${y(o.c)}" y2="${y(o.t)}" stroke="var(--ink)" stroke-width="2"/><circle cx="${x}" cy="${y(o.c)}" r="6" fill="var(--ink)"/><circle cx="${x}" cy="${y(o.t)}" r="13" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><path d="M${x-13} ${y(o.t)}h26M${x} ${y(o.t)-13}v26" stroke="var(--ink)" stroke-width="2"/>`;
+  else s+=`<rect x="${x-18}" y="${y(o.t)-18}" width="36" height="36" rx="6" fill="var(--ink)"/><text x="${x}" y="${y(o.t)+7}" text-anchor="middle" font-family="Inter Tight,sans-serif" font-weight="700" font-size="19" fill="var(--panel)">${o.g}</text>`;s+='</g>'});
+ const nx=L+st.cur*cw;s+=`<line x1="${nx}" x2="${nx}" y1="3" y2="${H-3}" stroke="var(--red)" stroke-width="3" pointer-events="none"/>`;
+ if(!len)s+=`<text x="${L+16}" y="${T+12}" fill="var(--mute)" font-size="13" pointer-events="none">Tap a gate below to add it here</text>`;
+ $('circ').innerHTML=s+'</svg>';$('stepl').textContent=`Step ${st.cur} of ${len}`;$('prev').disabled=!st.cur;$('next').disabled=st.cur>=len;
+ const sel=$('circ').querySelector(`[data-c="${st.cur+1}"]`);if(sel)sel.scrollIntoView({block:'nearest',inline:'nearest'})}
+function sphere(v,q,r){const c=80,R=58,pr=(x,y,z)=>[c+R*(y-0.42*x),c+R*(-z+0.3*x)],P=a=>a.map(n=>n.toFixed(1)).join(',');
+ let eqp='';for(let k=0;k<=48;k++){const t=k/48*2*Math.PI;eqp+=P(pr(Math.cos(t),Math.sin(t),0))+' '}
+ const ax=(a,b)=>`<line x1="${pr(...a)[0]}" y1="${pr(...a)[1]}" x2="${pr(...b)[0]}" y2="${pr(...b)[1]}" stroke="var(--line)" stroke-dasharray="3 3"/>`,tx=(p,t)=>`<text x="${pr(...p)[0]}" y="${pr(...p)[1]+4}" text-anchor="middle" font-size="12" fill="var(--mute)">${t}</text>`,e=pr(...v);
+ return`<svg viewBox="0 0 160 160" role="img" aria-label="Bloch sphere of q${q}"><circle cx="${c}" cy="${c}" r="${R}" fill="var(--soft)" stroke="var(--ink)" stroke-width="1.2"/><polyline points="${eqp}" fill="none" stroke="var(--line)"/>${ax([-1,0,0],[1,0,0])+ax([0,-1,0],[0,1,0])+ax([0,0,-1],[0,0,1])}${tx([0,0,1.2],'|0⟩')}${tx([0,0,-1.32],'|1⟩')}${tx([1.38,0,0],'x')}${tx([0,1.2,0],'y')}<line x1="${c}" y1="${c}" x2="${e[0]}" y2="${e[1]}" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/><circle cx="${e[0]}" cy="${e[1]}" r="5.5" fill="var(--red)"/></svg>`}
+function drawBloch(){const s=sim(st.cur),vs=[];for(let q=0;q<st.n;q++)vs.push(bloch(s,q));
+ const paint=V=>{$('bloch').innerHTML=V.map((v,q)=>{const r=Math.hypot(...vs[q]),t=vs[q];return`<figure>${sphere(v,q)}<figcaption><b>q${q}</b> (${t.map(x=>(Math.abs(x)<5e-3?0:x).toFixed(2)).join(', ')})${r<0.98?`<br>entangled: |r| = ${r.toFixed(2)}`:''}</figcaption></figure>`}).join('')};
+ cancelAnimationFrame(anim);const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(!prevB||prevB.length!==vs.length||still){paint(vs);prevB=vs;return}
+ const from=prevB,t0=performance.now();prevB=vs;const step=now=>{const k=Math.min(1,(now-t0)/380),e=1-(1-k)**3;paint(vs.map((v,q)=>v.map((x,j)=>from[q][j]+(x-from[q][j])*e)));if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+function drawMath(){const len=st.steps.length;
+ if(!st.cur){$('mt').textContent='Starting state';$('eq').innerHTML=`<p>Every qubit starts in |0⟩, so the whole vector is 1 on ${ket(0)} and 0 elsewhere. Press ▶ or tap a circuit column to watch each gate act.</p><div class="eq">${vec(sim(0))}</div>`;return}
+ const o=st.steps[st.cur-1],b=sim(st.cur-1),a=sim(st.cur),ch=new Set(a.map((x,i)=>Math.hypot(x[0]-b[i][0],x[1]-b[i][1])>1e-9?i:-1).filter(i=>i>=0));
+ let h='';
+ if(o.g==='CX'){$('mt').textContent=`Step ${st.cur}: CNOT, control q${o.c}, target q${o.t}`;
+  h=`<p>Wherever q${o.c} is 1, the amplitudes of the two kets that differ only in q${o.t} swap places. No arithmetic, just a permutation, yet starting from a superposition it creates entanglement.</p><div class="eq">${vec(b)}<span class="op">→</span>${vec(a,ch)}</div>`}
+ else{const g=G[o.g];$('mt').textContent=`Step ${st.cur}: ${o.g} on q${o.t}`;const M=(g.pre?`<span>${g.pre}</span>`:'')+mat(g.tex);
+  h=`<p>${g.n}. ${g.d}</p>`;
+  if(st.n===1)h+=`<div class="eq">${M}<span class="op">·</span>${vec(b)}<span class="op">=</span>${vec(a,ch)}</div><p class="mute">Row r of the matrix dotted with the old vector gives new entry r: new α = U₀₀α + U₀₁β, new β = U₁₀α + U₁₁β.</p>`;
+  else h+=`<div class="eq">${M}<span class="mute">on q${o.t}; full operator ${[...Array(st.n)].map((_,q)=>q===o.t?o.g:'I').join(' ⊗ ')}</span></div><div class="eq">${vec(b)}<span class="op">→</span>${vec(a,ch)}</div><p class="mute">The 2×2 matrix acts on each pair of kets that differ only in q${o.t}, exactly as it would on a lone qubit.</p>`}
+ if(st.n>1)h+=`<details><summary>Show the full ${1<<st.n}×${1<<st.n} matrix</summary><div class="scroll"><div class="eq">${mat(full(o).map(r=>r.map(fC)),'sm')}<span class="op">·</span>${vec(b)}<span class="op">=</span>${vec(a,ch)}</div></div></details>`;
+ $('eq').innerHTML=h+`<p class="mute">Changed entries are shown in red.</p>`}
+function drawAmps(){const s=sim(st.cur);$('amps').innerHTML=`<table><thead><tr><th>Ket</th><th>Amplitude</th><th>Probability</th><th class="n">%</th><th class="hide-s">Phase</th>${shots?'<th class="n">Shots</th>':''}</tr></thead><tbody>${s.map((a,i)=>{const p=a[0]**2+a[1]**2,ph=Math.atan2(a[1],a[0]),z=p<1e-12;
+ return`<tr><td>${ket(i)}</td><td style="white-space:nowrap">${fC(a)}</td><td><div class="bar"><i style="width:${(p*100).toFixed(2)}%"></i></div></td><td class="n">${(p*100).toFixed(1)}</td><td class="hide-s" style="white-space:nowrap">${z?'—':`<svg width="20" height="20" viewBox="0 0 20 20" style="vertical-align:-5px"><circle cx="10" cy="10" r="8.5" fill="none" stroke="var(--line)"/><line x1="10" y1="10" x2="${10+8*Math.cos(ph)}" y2="${10-8*Math.sin(ph)}" stroke="var(--red)" stroke-width="2"/></svg> ${fPh(ph)}`}</td>${shots?`<td class="n">${shots[i]}</td>`:''}</tr>`}).join('')}</tbody></table>`}
+function drawCtl(){$('tg').innerHTML=[...Array(st.n)].map((_,q)=>`<button class="chip" data-t="${q}" aria-pressed="${q===st.tgt}">q${q}</button>`).join('');
+ $('cg').innerHTML=[...Array(st.n)].map((_,q)=>`<button class="chip" data-k="${q}" aria-pressed="${q===st.ctl}">q${q}</button>`).join('');
+ $('cgrp').style.display=st.n>1?'':'none';$('nq').value=st.n;const cx=$('gates').querySelector('[data-g=CX]');if(cx)cx.disabled=st.n<2||st.ctl===st.tgt;
+ $('del').disabled=!st.cur;$('undo').disabled=!hist.length;$('clr').disabled=!st.steps.length}
+function render(){shots=null;$('shotl').textContent='';save();drawCirc();drawBloch();drawMath();drawAmps();drawCtl()}
+function addGate(g){if(g==='CX'&&(st.n<2||st.ctl===st.tgt))return;push();st.steps.splice(st.cur,0,g==='CX'?{g,c:st.ctl,t:st.tgt}:{g,t:st.tgt});st.cur++;render()}
+$('gates').innerHTML=Object.keys(G).map(g=>`<button class="gate" data-g="${g}" title="${G[g].n}">${g}</button>`).join('')+`<button class="gate" data-g="CX" title="CNOT" style="font-size:15px">CNOT</button>`;
+$('gates').onclick=e=>{const b=e.target.closest('[data-g]');if(b)addGate(b.dataset.g)};
+$('tg').onclick=e=>{const b=e.target.closest('[data-t]');if(b){st.tgt=+b.dataset.t;if(st.ctl===st.tgt&&st.n>1)st.ctl=(st.tgt+1)%st.n;save();drawCtl()}};
+$('cg').onclick=e=>{const b=e.target.closest('[data-k]');if(b){st.ctl=+b.dataset.k;save();drawCtl()}};
+$('circ').onclick=e=>{const r=e.target.closest('[data-c]');if(r){st.cur=Math.min(+r.dataset.c,st.steps.length);render()}};
+$('prev').onclick=()=>{if(st.cur>0){st.cur--;render()}};$('next').onclick=()=>{if(st.cur<st.steps.length){st.cur++;render()}};
+$('del').onclick=()=>{if(!st.cur)return;push();st.steps.splice(st.cur-1,1);st.cur--;render()};
+$('undo').onclick=()=>{if(!hist.length)return;st=JSON.parse(hist.pop());prevB=null;render()};
+$('clr').onclick=()=>{push();st.steps=[];st.cur=0;render()};
+$('nq').onchange=e=>{push();const n=+e.target.value;st.n=n;st.steps=st.steps.filter(o=>o.t<n&&(o.g!=='CX'||o.c<n));st.cur=Math.min(st.cur,st.steps.length);st.tgt=Math.min(st.tgt,n-1);st.ctl=n>1?(st.tgt===0?1:0):0;prevB=null;render()};
+$('pre').innerHTML='<option value="">Load a preset…</option>'+Object.entries(P).map(([k,p])=>`<option value="${k}">${p[0]}</option>`).join('');
+$('pre').onchange=e=>{if(!e.target.value)return;push();loadP(e.target.value);e.target.value='';prevB=null;if(st.n>1)st.ctl=1;render()};
+$('shot').onclick=()=>{const s=sim(st.cur),p=s.map(a=>a[0]**2+a[1]**2),c=p.map(()=>0);for(let k=0;k<1024;k++){let r=Math.random(),i=0;while(i<p.length-1&&(r-=p[i])>0)i++;c[i]++}shots=c;drawAmps();$('shotl').textContent='Random samples; counts land near probability × 1024.'};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toUpperCase();
+ if(G[k]){addGate(k);e.preventDefault()}else if(k==='C'){addGate('CX')}else if(e.key==='ArrowRight'){$('next').click();e.preventDefault()}else if(e.key==='ArrowLeft'){$('prev').click();e.preventDefault()}else if(e.key==='Backspace'){$('del').click();e.preventDefault()}});
+$('ref').innerHTML=Object.entries(G).map(([g,d])=>`<div class="card"><h3>${g} · ${d.n}</h3><div class="eq" style="margin:6px 0">${d.pre?`<span>${d.pre}</span>`:''}${mat(d.tex)}</div><p>${d.d}</p><p><b>Action:</b> ${d.a}</p><p><b>Bloch:</b> ${d.b}</p></div>`).join('')+
+ `<div class="card"><h3>CNOT · controlled-NOT</h3><div class="eq" style="margin:6px 0">${mat([['1','0','0','0'],['0','1','0','0'],['0','0','0','1'],['0','0','1','0']])}</div><p>Two-qubit gate: flips the target when the control is 1. Matrix shown with the control as the first qubit.</p><p><b>Action:</b> |10⟩ ↔ |11⟩. H on q0 then CNOT turns |00⟩ into (|00⟩+|11⟩)/√2, a Bell pair.</p><p><b>Bloch:</b> on entangled qubits the arrow shrinks inside the sphere, since neither qubit has a pure state of its own.</p></div>`;
+render();
+}
+</script>
+</body></html>
