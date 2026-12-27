@@ -33,7 +33,7 @@ GATES = {
     "S": [[1, 0], [0, 1j]],
     "T": [[1, 0], [0, cmath.exp(1j * math.pi / 4)]],
 }
-P0, P1 = [[1, 0], [0, 0]], [[0, 0], [0, 1]]
+P1 = [[0, 0], [0, 1]]
 
 
 # --- Independent simulator -------------------------------------------------
@@ -47,12 +47,13 @@ def on_qubits(n, ops):
     return functools.reduce(kron, [ops.get(q, GATES["I"]) for q in range(n)])
 
 
-def operator(n, gate, target, control=None):
-    if gate != "CX":
+def operator(n, gate, target, *controls):
+    if not controls:
         return on_qubits(n, {target: GATES[gate]})
-    off = on_qubits(n, {control: P0})
-    on = on_qubits(n, {control: P1, target: GATES["X"]})
-    return [[x + y for x, y in zip(r, s)] for r, s in zip(off, on)]
+    # Identity, with the part where every control is 1 swapped for X on the target.
+    fires = {c: P1 for c in controls}
+    parts = zip(on_qubits(n, {}), on_qubits(n, fires), on_qubits(n, {**fires, target: GATES["X"]}))
+    return [[i - p + x for i, p, x in zip(*rows)] for rows in parts]
 
 
 def matvec(m, v):
@@ -168,12 +169,16 @@ def make_circuits():
         for t in range(n):
             circuits += [{"n": n, "steps": prep + [(g, t)]} for g in GATES]
             circuits += [{"n": n, "steps": prep + [("CX", t, c)]} for c in range(n) if c != t]
+        if n == 3:
+            circuits += [{"n": 3, "steps": prep + [("CCX", t, *{0, 1, 2} - {t})]} for t in range(3)]
     rng = random.Random(2026)
     for _ in range(60):
         n = rng.choice((1, 2, 3))
         steps = []
         for _ in range(rng.randint(1, 10)):
-            if n > 1 and rng.random() < 0.3:
+            if n == 3 and rng.random() < 0.2:
+                steps.append(("CCX", *rng.sample(range(3), 3)))
+            elif n > 1 and rng.random() < 0.3:
                 steps.append(("CX", *rng.sample(range(n), 2)))
             else:
                 steps.append((rng.choice("IXYZHST"), rng.randrange(n)))
@@ -185,7 +190,9 @@ class QubitBench(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.circuits = make_circuits()
-        cls.r = run_in_browser({"circuits": cls.circuits})
+        rng = random.Random(7)
+        cls.angles = [[7.5 * rng.randint(-12, 12) for _ in range(4)] for _ in range(20)]
+        cls.r = run_in_browser({"circuits": cls.circuits, "angles": cls.angles})
 
     def assertVector(self, shown, expected):
         self.assertEqual(len(shown), len(expected))
@@ -236,6 +243,7 @@ class QubitBench(unittest.TestCase):
         want = {
             "hzh": [0, 1], "sup": [R, R], "hh": [1, 0], "tttt": [0, 1], "ys": [0, 1j],
             "bell": [R, 0, 0, R], "ghz": [R, 0, 0, 0, 0, 0, 0, R],
+            "tof": [0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5],
             "dc": [R, -R, 0, 0], "db": [0, 0, R, -R],
         }
         self.assertEqual(set(self.r["presets"]), set(want))
@@ -257,6 +265,9 @@ class QubitBench(unittest.TestCase):
             "column": "Step 1 of 2", "cnotDisabledOnSameQubit": True,
             "keys": "IXYZHST", "left": "Step 6 of 7", "right": "Step 7 of 7",
             "backspace": "Step 6 of 6", "cnotKey": "Step 1: CNOT, control q0, target q1",
+            "toffoliOnTwo": [True, "Step 1 of 1"],
+            "toffoliKey": "Step 1: Toffoli, controls q0 and q2, target q1",
+            "toffoliReload": True, "toffoliDropped": "Step 0 of 0",
         })
 
     def test_circuit_survives_reload(self):
@@ -271,7 +282,105 @@ class QubitBench(unittest.TestCase):
             self.assertTrue(url.startswith(self.r["origin"] + "/"), url)
 
     def test_fits_narrow_screens(self):
-        self.assertEqual(self.r["layout"], {"360": [], "390": [], "768": []})
+        self.assertEqual(len(self.r["layout"]), 9)
+        for size, overflowing in self.r["layout"].items():
+            self.assertEqual(overflowing, [], size)
+
+    # --- Links between pages
+
+    def test_preset_links(self):
+        for name, seen in self.r["links"].items():
+            self.assertEqual(seen, self.r["presets"][name], name)
+        self.assertEqual(self.r["linkEditsKept"], "Step 0 of 0")
+        self.assertEqual(self.r["linkUndo"], "Step 3 of 3 8")
+        self.assertEqual(self.r["badLink"], "Step 3 of 3")
+
+    def test_local_links_resolve(self):
+        for page in ROOT.glob("*.html"):
+            for link in re.findall(r'(?:href|src)="([^"]+)"', page.read_text(encoding="utf-8")):
+                path, _, tag = link.partition("#")
+                self.assertTrue((ROOT / path).is_file(), f"{page.name}: {link}")
+                if tag:
+                    self.assertIn(tag.replace("preset=", ""), self.r["presets"], page.name)
+
+    # --- gates.html
+
+    def test_reversible_logic_lab(self):
+        logic = {"AND": lambda a, b: a & b, "OR": lambda a, b: a | b, "NAND": lambda a, b: 1 - (a & b),
+                 "XOR": lambda a, b: a ^ b, "NOT": lambda a, b: 1 - a}
+        seen = set()
+        for row in self.r["gates"]["logic"]:
+            g, a, b = row["g"], row["a"], row["b"]
+            seen.add((g, a, b))
+            f = logic[g](a, b)
+            start, end = {"NOT": (f"{a}", f"{f}"), "XOR": (f"{a}{b}", f"{a}{f}")}.get(
+                g, (f"{a}{b}0", f"{a}{b}{f}"))
+            with self.subTest(gate=g, a=a, b=b):
+                self.assertEqual(row["classical"], f"{a if g == 'NOT' else f'{a}{b}'} → {f}")
+                self.assertEqual(row["quantum"], f"|{start}⟩ → |{end}⟩")
+                self.assertTrue(row["detail"].endswith(f"Backwards: |{end}⟩ → |{start}⟩."))
+                same = sum(logic[g](x, y) == f for x in (0, 1) for y in (0, 1))
+                self.assertEqual("can't be undone" in row["verdict"], g != "NOT" and same > 1)
+        self.assertEqual(len(seen), 20)
+
+    def test_coin_lab(self):
+        even = ["50%", "50%"]
+        sure = ["100%", "0%"]
+        self.assertEqual(self.r["gates"]["flips"],
+                         [[sure, sure], [even, even], [even, sure], [even, even], [even, sure]])
+
+    def test_copy_lab(self):
+        c = self.r["gates"]["copies"]
+        zero, one = ["100%", "0%", "0%", "0%"], ["0%", "0%", "0%", "100%"]
+        self.assertEqual(c["|0⟩"][:2], [zero, zero])
+        self.assertEqual(c["|1⟩"][:2], [one, one])
+        self.assertEqual(c["|+⟩"][:2], [["50%", "0%", "0%", "50%"], ["25%"] * 4])
+        self.assertEqual([c[k][2].startswith("Not a copy") for k in ("|0⟩", "|1⟩", "|+⟩")], [False, False, True])
+
+    # --- together.html
+
+    def test_size_lab(self):
+        for n, size in (("1", "32 bytes"), ("10", "16 KiB"), ("30", "16 GiB"), ("60", "16 EiB")):
+            digits, amps, note = self.r["together"]["size"][n]
+            self.assertEqual(digits.split()[0], n)
+            self.assertEqual(amps, f"{2 ** int(n):,} amplitudes")
+            self.assertIn(f"takes {size} at", note)
+
+    def test_bell_game_with_bits(self):
+        rates = []
+        for row in self.r["together"]["plans"]:
+            a0, a1, b0, b1 = (row["p"] >> i & 1 for i in range(4))
+            wins = [a0 == b0, a0 == b1, a1 == b0, a1 != b1]
+            self.assertEqual(row["cases"], ["Win" if w else "Lose" for w in wins])
+            self.assertEqual(row["rate"], f"{25 * sum(wins)}%")
+            rates.append(sum(wins))
+        self.assertEqual((len(rates), max(rates)), (16, 3))
+
+    def test_bell_game_with_qubits(self):
+        # Halves of a Bell pair measured at angles a and b agree with probability cos²(a − b).
+        for (a0, a1, b0, b1), row in zip(self.angles, self.r["together"]["angles"]):
+            agree = [math.cos(math.radians(a - b)) ** 2 for a, b in ((a0, b0), (a0, b1), (a1, b0), (a1, b1))]
+            win = agree[:3] + [1 - agree[3]]
+            for shown, want in zip(row["cases"] + [row["rate"]], win + [sum(win) / 4]):
+                self.assertAlmostEqual(float(shown.rstrip("%")), 100 * want, delta=0.051)
+        self.assertEqual(self.r["together"]["best"], "85.4%")
+        bits, qubits = map(int, re.findall(r"won (\d+)", self.r["together"]["played"]))
+        self.assertTrue(0 <= bits <= 1000)
+        self.assertAlmostEqual(qubits, 853.6, delta=90)  # eight standard deviations
+
+    def test_grover_lab(self):
+        reflect = [[2 / 8 - (i == j) for j in range(8)] for i in range(8)]
+        for mark, moves in self.r["together"]["grover"].items():
+            v = [1 / math.sqrt(8)] * 8
+            check = [[(i == j) * (-1 if i == int(mark) else 1) for j in range(8)] for i in range(8)]
+            for move, row in enumerate(moves):
+                for shown, pct, a in zip(row["amps"], row["percent"], v):
+                    self.assertAlmostEqual(float(shown.replace("−", "-")), a, delta=0.0051)
+                    self.assertAlmostEqual(float(pct.rstrip("%")), 100 * a * a, delta=0.051)
+                checks = (move + 1) // 2
+                self.assertEqual(row["chance"][0], row["percent"][int(mark)])
+                self.assertAlmostEqual(float(row["chance"][1].rstrip("%")), 12.5 * (checks + 1), delta=0.051)
+                v = matvec(reflect if move % 2 else check, v)
 
 
 if __name__ == "__main__":
